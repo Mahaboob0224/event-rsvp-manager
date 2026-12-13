@@ -62,6 +62,13 @@ test('never exceeds capacity with simultaneous requests', async () => {
   assert.strictEqual(results.filter(r => r.status === 409).length, 3);
 });
 
+test('cancelling a nonexistent registration returns 404', async () => {
+  const event = await createEvent();
+  const missingId = new mongoose.Types.ObjectId();
+  await request(app).delete(`/api/events/${event._id}/rsvp/${missingId}`)
+    .expect(404, { message: 'Registration not found' });
+});
+
 test('cancelling frees a seat', async () => {
   const event = await createEvent({ capacity: 1 });
   const first = await rsvp(event._id, 'a@example.com');
