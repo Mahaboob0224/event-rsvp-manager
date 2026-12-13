@@ -4,6 +4,7 @@ const mongoose = require('mongoose');
 const request = require('supertest');
 const { MongoMemoryServer } = require('mongodb-memory-server');
 const app = require('../app');
+const Event = require('../models/Event');
 
 let mongo;
 before(async () => {
@@ -31,6 +32,13 @@ test('creates and lists an event', async () => {
   const res = await request(app).get('/api/events').expect(200);
   assert.strictEqual(res.body.length, 1);
   assert.strictEqual(res.body[0].seatsLeft, 2);
+});
+
+test('rejects past dates without saving the event', async () => {
+  const date = new Date(Date.now() - 60000).toISOString();
+  await request(app).post('/api/events').send(sample({ date }))
+    .expect(400, { message: 'Choose a future date and time' });
+  await request(app).get('/api/events').expect(200, []);
 });
 
 test('rejects invalid input', async () => {
@@ -70,7 +78,8 @@ test('edit cannot drop capacity below registrations', async () => {
 });
 
 test('blocks RSVP for a past event, and deletes it', async () => {
-  const event = await createEvent({ date: '2020-01-01T10:00:00Z' });
+  const event = await createEvent();
+  await Event.findByIdAndUpdate(event._id, { date: new Date(Date.now() - 60000) });
   await rsvp(event._id, 'a@example.com').expect(409);
   await request(app).delete(`/api/events/${event._id}`).expect(204);
   await request(app).get(`/api/events/${event._id}`).expect(404);

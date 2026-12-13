@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import * as api from '../api.js';
+import AttendeeList from './AttendeeList.jsx';
 
 export default function EventCard({ event, onChanged, onEdit, onDelete }) {
   const [name, setName] = useState('');
@@ -66,21 +67,11 @@ export default function EventCard({ event, onChanged, onEdit, onDelete }) {
       )}
       {message.text && <p className={message.isError ? 'error' : 'success'} role="status">{message.text}</p>}
 
-      <details>
-        <summary>Attendees ({event.attendees.length})</summary>
-        <ul>
-          {event.attendees.map(a => (
-            <li key={a._id}>
-              {a.name} ({a.email})
-              <button className="link" disabled={busy}
-                onClick={() => window.confirm(`Cancel ${a.name}'s registration?`) &&
-                  run(() => api.cancelRsvp(event._id, a._id), 'Registration cancelled')}>
-                Cancel
-              </button>
-            </li>
-          ))}
-        </ul>
-      </details>
+      <AttendeeList
+        attendees={event.attendees}
+        busy={busy}
+        onCancel={id => run(() => api.cancelRsvp(event._id, id), 'Registration cancelled')}
+      />
 
       <button className="secondary" onClick={onEdit}>Edit</button>
       <button className="danger" onClick={onDelete}>Delete</button>

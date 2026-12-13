@@ -23,7 +23,9 @@ router.get('/:id', async (req, res) => {
 });
 
 router.post('/', async (req, res) => {
-  const event = await Event.create(pickFields(req.body));
+  const event = new Event(pickFields(req.body));
+  if (event.date && event.date <= new Date()) throw new HttpError(400, 'Choose a future date and time');
+  await event.save();
   res.status(201).json(toResponse(event));
 });
 
